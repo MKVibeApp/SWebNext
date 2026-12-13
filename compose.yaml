@@ -1,0 +1,69 @@
+name: swebnext
+x-database-settings: &database-settings
+  POSTGRES_USER: ${POSTGRES_USER:-swebnext}
+  POSTGRES_DB: ${POSTGRES_DB:-swebnext}
+services:
+  db:
+    image: postgres:17-alpine
+    command: [postgres, "-c", "listen_addresses="]
+    network_mode: none
+    environment:
+      <<: *database-settings
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - postgres-socket:/var/run/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  web:
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    environment: *database-settings
+    volumes:
+      - postgres-socket:/var/run/postgresql
+      - nzb-output:/downloads
+    ports:
+      - 127.0.0.1:3000:3000
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      start_period: 10m
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    init: true
+  worker:
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    environment: *database-settings
+    command: [node, dist/worker.js]
+    volumes:
+      - postgres-socket:/var/run/postgresql
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+    init: true
+  cache:
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    environment: *database-settings
+    command: [node, dist/cache-worker.js]
+    volumes:
+      - postgres-socket:/var/run/postgresql
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+    init: true
+volumes:
+  postgres-data:
+  postgres-socket:
+  nzb-output:

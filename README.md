@@ -23,7 +23,7 @@ cd swebnext
 ### 2. Create compose.yaml
 
 Download [compose.yaml](compose.yaml) or save the example below as `compose.yaml` in the new directory. It pins the app to
-`v1.0.1` and makes it accessible on the Docker host at port 3000.
+`v1.1.0` and makes it accessible on the Docker host at port 3000.
 
 ```yaml
 name: swebnext
@@ -48,7 +48,7 @@ services:
       retries: 10
     restart: unless-stopped
   web:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.1.0}
     environment:
       <<: *database-settings
       OIDC_ISSUER: ${OIDC_ISSUER:-}
@@ -76,7 +76,7 @@ services:
     restart: unless-stopped
     init: true
   worker:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.1.0}
     environment: *database-settings
     command: [node, dist/worker.js]
     volumes:
@@ -86,7 +86,7 @@ services:
     restart: unless-stopped
     init: true
   cache:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.1.0}
     environment: *database-settings
     command: [node, dist/cache-worker.js]
     volumes:
@@ -131,14 +131,14 @@ commands below. Docker Compose reads this file automatically.
 SWEBNEXT_IMAGE=ghcr.io/mkvibeapp/swebnext/app:latest
 ```
 
-To select a specific release, replace `latest` with its tag, such as `v1.0.1`.
+To select a specific release, replace `latest` with its tag, such as `v1.1.0`.
 Use the browser for administrator and NNTP credentials. SWebNext generates
 its own application keys during setup.
 
 ### Upgrading
 
 Back up PostgreSQL first. If you used the private preview, update any
-`SWEBNEXT_IMAGE` override to `ghcr.io/mkvibeapp/swebnext/app:v1.0.1`.
+`SWEBNEXT_IMAGE` override to `ghcr.io/mkvibeapp/swebnext/app:v1.1.0`.
 Keep the existing Compose project name, database
 user and database name so the containers reuse your volumes and accounts.
 For older deployments with different defaults, set `COMPOSE_PROJECT_NAME`,
@@ -196,8 +196,10 @@ docker compose down  # preserves database and settings
 
 ## Single sign-on with Authentik
 
-SSO is optional. This branch requires a [source build](#building-from-source).
-The published v1.0.1 image does not include SSO.
+SSO is optional and included in the Docker image starting with v1.1.0.
+When upgrading, update the web service in your Compose file to pass all
+three OIDC variables as shown in the [Compose example](#2-create-composeyaml).
+Keep the existing database settings and volume mounts.
 
 1. Complete local setup first. In **Settings → General**, set the public URL
    to your HTTPS origin, for example `https://spots.example.org`. Forward the
@@ -216,7 +218,7 @@ The published v1.0.1 image does not include SSO.
    OIDC_CLIENT_SECRET='replace-with-client-secret'
    ```
 
-4. Recreate the web service using the source build. Sign in locally as an
+4. Run `docker compose up -d --wait` to apply the settings. Sign in locally as an
    administrator and open **Settings → Users → Edit**. For **SSO ID (sub)**,
    copy the exact case-sensitive `sub` claim issued by this provider for the
    intended user. Verify the identity before saving, especially for admins.

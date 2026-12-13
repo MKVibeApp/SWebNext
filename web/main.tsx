@@ -1,3 +1,4 @@
+import { version } from "../package.json";
 import { UserStyle } from "./Appearance";
 import { NotificationsPage } from "./NotificationsPage";
 import { PublishSpotPage } from "./PublishSpotPage";
@@ -734,7 +735,7 @@ function App() {
             >
               {dark ? t("☀ Light mode") : t("☾ Dark mode")}
             </button>
-            <span className="version-pill">{t("EARLY ACCESS")}</span>
+            <span className="version-pill">v{version}</span>
             <span className="user-avatar">
               {username.slice(0, 1).toUpperCase()}
             </span>

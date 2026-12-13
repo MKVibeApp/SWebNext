@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.1](https://github.com/MKVibeApp/SWebNext/releases/tag/v1.0.1) — 2026-12-13
+
+- Show the app version in the header in place of the Early Access label.
+
 ## [1.0.0](https://github.com/MKVibeApp/SWebNext/releases/tag/v1.0.0) — 2026-12-13
 
 - Index Usenet spots and comments, search the library and receive in-app or

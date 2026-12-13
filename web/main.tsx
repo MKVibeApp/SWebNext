@@ -70,6 +70,7 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
+  const [sso, setSso] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [role, setRole] = useState<"admin" | "user">("user");
   const [username, setUsername] = useState<string | null>(null);
@@ -158,9 +159,18 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    api<{ required: boolean }>("/setup")
+    api<{ required: boolean; sso?: boolean }>("/setup")
       .then(async (setup) => {
         setSetupRequired(setup.required);
+        setSso(Boolean(setup.sso));
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("sso") === "failed") {
+          setError(
+            "SSO sign-in failed. Check your account link with an administrator.",
+          );
+          url.searchParams.delete("sso");
+          window.history.replaceState(null, "", url);
+        }
         if (!setup.required) {
           const user = await api<{
             username: string;
@@ -475,6 +485,15 @@ function App() {
               <button className="primary" disabled={loading}>
                 {loading ? t("Signing in…") : t("Open my library →")}
               </button>
+              {sso && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => window.location.assign("/api/oidc/login")}
+                >
+                  {t("Sign in with SSO")}
+                </button>
+              )}
             </form>
           </div>
           <p className="login-footer">

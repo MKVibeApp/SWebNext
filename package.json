@@ -1,6 +1,6 @@
 {
   "name": "swebnext",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -32,6 +32,7 @@
     "html-entities": "^2.6.0",
     "ipaddr.js": "^2.5.0",
     "nodemailer": "^10.4.0",
+    "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,3 +1,4 @@
+import { registerOidc, startSession } from "./oidc.js";
 import { posterIdentity } from "./spotnet.js";
 import { publicParts } from "./posting.js";
 import { routePermission } from "./permissions.js";
@@ -179,14 +180,13 @@ export async function buildApp(
           : null;
       if (!account)
         return reply.code(401).send({ error: "Invalid credentials" });
-      request.session.regenerate();
-      request.session.set("username", account.username);
-      request.session.set("version", account.version);
-      request.session.set("userId", account.id);
-      if (installation)
-        request.session.options({
-          secure: (await installation.general()).publicUrl.startsWith("https:"),
-        });
+      startSession(
+        request,
+        account,
+        installation
+          ? (await installation.general()).publicUrl.startsWith("https:")
+          : config.COOKIE_SECURE,
+      );
       return {
         username: account.username,
         ...(installation
@@ -199,9 +199,16 @@ export async function buildApp(
       };
     },
   );
+  if (installation && config.oidc) registerOidc(app, installation, config.oidc);
   app.get("/api/setup", async (_request, reply) => {
     reply.header("Cache-Control", "no-store");
-    return { required: installation ? !(await installation.account()) : false };
+    const required = installation ? !(await installation.account()) : false;
+    const sso =
+      !required &&
+      installation &&
+      config.oidc &&
+      (await installation.general()).publicUrl.startsWith("https:");
+    return { required, ...(sso ? { sso: true } : {}) };
   });
   app.post(
     "/api/setup",
@@ -289,7 +296,10 @@ export async function buildApp(
       }));
       protectedRoutes.get("/settings/users", async () => {
         if (!installation) throw new ContentError(503, "Users unavailable");
-        return { items: await installation.users() };
+        return {
+          items: await installation.users(config.oidc?.issuer),
+          ...(config.oidc ? { oidcIssuer: config.oidc.issuer } : {}),
+        };
       });
       protectedRoutes.post("/settings/users", async (request, reply) => {
         if (!installation) throw new ContentError(503, "Users unavailable");
@@ -306,6 +316,7 @@ export async function buildApp(
           return installation.updateUser(
             z.coerce.number().int().positive().parse(request.params.id),
             userUpdateSchema.parse(request.body),
+            config.oidc?.issuer,
           );
         },
       );

@@ -1,4 +1,40 @@
 {
+  "Sign in with SSO": [
+    "Sign in with SSO",
+    "Inloggen met SSO",
+    "Se connecter avec SSO",
+    "Mit SSO anmelden"
+  ],
+  "SSO sign-in failed. Check your account link with an administrator.": [
+    "SSO sign-in failed. Check your account link with an administrator.",
+    "Inloggen met SSO is mislukt. Laat een beheerder je koppeling controleren.",
+    "Échec de la connexion SSO. Demandez à un administrateur de vérifier le lien avec votre compte.",
+    "SSO-Anmeldung fehlgeschlagen. Lass die Kontoverknüpfung von einem Administrator prüfen."
+  ],
+  "SSO ID (sub)": [
+    "SSO ID (sub)",
+    "SSO-ID (sub)",
+    "Identifiant SSO (sub)",
+    "SSO-ID (sub)"
+  ],
+  "Enter the exact subject from {issuer}. Clear to unlink.": [
+    "Enter the exact subject from {issuer}. Clear to unlink.",
+    "Vul de exacte sub-waarde van {issuer} in. Maak dit veld leeg om te ontkoppelen.",
+    "Saisissez la valeur exacte de sub fournie par {issuer}. Effacez-la pour dissocier le compte.",
+    "Gib den genauen sub-Wert von {issuer} ein. Zum Trennen das Feld leeren."
+  ],
+  "This SSO identity is already linked.": [
+    "This SSO identity is already linked.",
+    "Dit SSO-ID is al gekoppeld.",
+    "Cet identifiant SSO est déjà associé.",
+    "Diese SSO-ID ist bereits verknüpft."
+  ],
+  "SSO is not configured": [
+    "SSO is not configured",
+    "SSO is niet ingesteld",
+    "SSO non configuré",
+    "SSO ist nicht konfiguriert"
+  ],
   "Taal": ["Language", "Taal", "Langue", "Sprache"],
   "Instellingen": ["Settings", "Instellingen", "Paramètres", "Einstellungen"],
   "Mijn instellingen": [

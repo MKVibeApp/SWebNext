@@ -12,7 +12,7 @@ import { PostConnections } from "./post-connections.js";
 import { CacheSettingsStore } from "./cache-settings.js";
 import { NntpSettingsStore } from "./nntp-settings.js";
 import { resolve } from "node:path";
-import { webConfigSchema } from "./config.js";
+import { webConfigSchema, oidcSettings } from "./config.js";
 import { ContentService } from "./content.js";
 import { createPool, migrate, PostgresRepository } from "./database.js";
 import { buildApp } from "./app.js";
@@ -24,6 +24,7 @@ try {
   const installation = new Installation(pool);
   const secret = await installation.secret();
   const config = webConfigSchema.parse({
+    oidc: oidcSettings(process.env),
     DATABASE_URL: databaseUrl(),
     ADMIN_USERNAME: "database-owner",
     ADMIN_PASSWORD: "unused-database-authentication",

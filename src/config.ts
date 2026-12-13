@@ -2,7 +2,22 @@ import { z } from "zod";
 
 const boolean = z.enum(["true", "false"]).transform((v) => v === "true");
 export const retrievalDateSchema = z.union([z.literal(""), z.iso.date()]);
+const oidcSchema = z.object({
+  issuer: z.url({ protocol: /^https$/ }).refine((value) => {
+    const url = new URL(value);
+    return (
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      !url.pathname.includes(".well-known")
+    );
+  }),
+  clientId: z.string().trim().min(1),
+  clientSecret: z.string().min(1),
+});
 export const webConfigSchema = z.object({
+  oidc: oidcSchema.optional(),
   DATABASE_URL: z.url(),
   ADMIN_USERNAME: z.string().min(1).default("admin"),
   ADMIN_PASSWORD: z.string().min(16),
@@ -61,3 +76,13 @@ export const workerConfigSchema = z.object({
 });
 export type WebConfig = z.infer<typeof webConfigSchema>;
 export type WorkerConfig = z.infer<typeof workerConfigSchema>;
+
+export function oidcSettings(env: NodeJS.ProcessEnv) {
+  if (!env.OIDC_ISSUER && !env.OIDC_CLIENT_ID && !env.OIDC_CLIENT_SECRET)
+    return undefined;
+  return oidcSchema.parse({
+    issuer: env.OIDC_ISSUER,
+    clientId: env.OIDC_CLIENT_ID,
+    clientSecret: env.OIDC_CLIENT_SECRET,
+  });
+}

@@ -20,8 +20,12 @@ services:
       retries: 10
     restart: unless-stopped
   web:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
-    environment: *database-settings
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.1.0}
+    environment:
+      <<: *database-settings
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
     volumes:
       - postgres-socket:/var/run/postgresql
       - nzb-output:/downloads
@@ -44,7 +48,7 @@ services:
     restart: unless-stopped
     init: true
   worker:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.1.0}
     environment: *database-settings
     command: [node, dist/worker.js]
     volumes:
@@ -54,7 +58,7 @@ services:
     restart: unless-stopped
     init: true
   cache:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.1.0}
     environment: *database-settings
     command: [node, dist/cache-worker.js]
     volumes:

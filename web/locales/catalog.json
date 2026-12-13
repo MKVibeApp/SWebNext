@@ -1593,12 +1593,6 @@
     "☀ Hellmodus"
   ],
   "Donkere modus": ["Dark mode", "Donkere modus", "Mode sombre", "Dunkelmodus"],
-  "VROEGE TOEGANG": [
-    "EARLY ACCESS",
-    "VROEGE TOEGANG",
-    "ACCÈS ANTICIPÉ",
-    "VORABZUGANG"
-  ],
   "Afmelden": ["Sign out", "Afmelden", "Se déconnecter", "Abmelden"],
   "Bibliotheek": ["Library", "Bibliotheek", "Bibliothèque", "Bibliothek"],
   "↻ Bibliotheek vernieuwen": [
@@ -3851,12 +3845,6 @@
     "☀ Hellmodus"
   ],
   "Dark mode": ["Dark mode", "Donkere modus", "Mode sombre", "Dunkelmodus"],
-  "EARLY ACCESS": [
-    "EARLY ACCESS",
-    "VROEGE TOEGANG",
-    "ACCÈS ANTICIPÉ",
-    "VORABZUGANG"
-  ],
   "Sign out": ["Sign out", "Afmelden", "Se déconnecter", "Abmelden"],
   "Library": ["Library", "Bibliotheek", "Bibliothèque", "Bibliothek"],
   "↻ Refresh library": [

@@ -20,7 +20,7 @@ services:
       retries: 10
     restart: unless-stopped
   web:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
     environment: *database-settings
     volumes:
       - postgres-socket:/var/run/postgresql
@@ -44,7 +44,7 @@ services:
     restart: unless-stopped
     init: true
   worker:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
     environment: *database-settings
     command: [node, dist/worker.js]
     volumes:
@@ -54,7 +54,7 @@ services:
     restart: unless-stopped
     init: true
   cache:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
     environment: *database-settings
     command: [node, dist/cache-worker.js]
     volumes:

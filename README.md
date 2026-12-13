@@ -23,7 +23,7 @@ cd swebnext
 ### 2. Create compose.yaml
 
 Download [compose.yaml](compose.yaml) or save the example below as `compose.yaml` in the new directory. It pins the app to
-`v1.0.0` and makes it accessible on the Docker host at port 3000.
+`v1.0.1` and makes it accessible on the Docker host at port 3000.
 
 ```yaml
 name: swebnext
@@ -48,7 +48,7 @@ services:
       retries: 10
     restart: unless-stopped
   web:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
     environment: *database-settings
     volumes:
       - postgres-socket:/var/run/postgresql
@@ -72,7 +72,7 @@ services:
     restart: unless-stopped
     init: true
   worker:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
     environment: *database-settings
     command: [node, dist/worker.js]
     volumes:
@@ -82,7 +82,7 @@ services:
     restart: unless-stopped
     init: true
   cache:
-    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.0}
+    image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
     environment: *database-settings
     command: [node, dist/cache-worker.js]
     volumes:
@@ -127,14 +127,14 @@ commands below. Docker Compose reads this file automatically.
 SWEBNEXT_IMAGE=ghcr.io/mkvibeapp/swebnext/app:latest
 ```
 
-To select a specific release, replace `latest` with its tag, such as `v1.0.0`.
+To select a specific release, replace `latest` with its tag, such as `v1.0.1`.
 Use the browser for administrator and NNTP credentials. SWebNext generates
 its own application keys during setup.
 
 ### Upgrading
 
 Back up PostgreSQL first. If you used the private preview, update any
-`SWEBNEXT_IMAGE` override to `ghcr.io/mkvibeapp/swebnext/app:v1.0.0`.
+`SWEBNEXT_IMAGE` override to `ghcr.io/mkvibeapp/swebnext/app:v1.0.1`.
 Keep the existing Compose project name, database
 user and database name so the containers reuse your volumes and accounts.
 For older deployments with different defaults, set `COMPOSE_PROJECT_NAME`,

@@ -49,7 +49,11 @@ services:
     restart: unless-stopped
   web:
     image: ${SWEBNEXT_IMAGE:-ghcr.io/mkvibeapp/swebnext/app:v1.0.1}
-    environment: *database-settings
+    environment:
+      <<: *database-settings
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
     volumes:
       - postgres-socket:/var/run/postgresql
       - nzb-output:/downloads
@@ -165,7 +169,7 @@ GitHub Actions publishes each release under its version tag and `latest`.
 
 ### Storage and network access
 
-All application settings persist in PostgreSQL: administrator credentials,
+PostgreSQL stores SSO links, administrator credentials,
 NNTP connection, public URL, per-user language/theme, retrieval date/timing/batches, cache settings,
 and API keys. Session and encryption keys are generated once in the database.
 Admin passwords are salted scrypt hashes; NNTP passwords are encrypted and never
@@ -189,6 +193,42 @@ the direct peer address, so proxied users share its limits.
 docker compose logs -f worker cache
 docker compose down  # preserves database and settings
 ```
+
+## Single sign-on with Authentik
+
+SSO is optional. This branch requires a [source build](#building-from-source).
+The published v1.0.1 image does not include SSO.
+
+1. Complete local setup first. In **Settings → General**, set the public URL
+   to your HTTPS origin, for example `https://spots.example.org`. Forward the
+   original Host header from your reverse proxy.
+2. In Authentik, create an application with a [confidential OAuth2/OpenID provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2).
+   Use the default per-provider issuer, an RSA signing key (RS256), the
+   `openid` scope and a stable, unique subject. Register the strict redirect URI
+   `https://spots.example.org/api/oidc/callback` with your own hostname.
+3. Set these variables in the private `.env` file next to the updated Compose
+   file. Copy the exact issuer from the discovery document, including the final
+   slash. Keep the client secret on the web server.
+
+   ```dotenv
+   OIDC_ISSUER=https://auth.example.org/application/o/swebnext/
+   OIDC_CLIENT_ID=replace-with-client-id
+   OIDC_CLIENT_SECRET='replace-with-client-secret'
+   ```
+
+4. Recreate the web service using the source build. Sign in locally as an
+   administrator and open **Settings → Users → Edit**. For **SSO ID (sub)**,
+   copy the exact case-sensitive `sub` claim issued by this provider for the
+   intended user. Verify the identity before saving, especially for admins.
+   The subject depends on the provider's subject mode and can differ from
+   the username and numeric user ID. Never paste the entire token.
+5. Test **Sign in with SSO** in a private window. Only enabled, explicitly
+   linked accounts can sign in. Local roles and group permissions still apply.
+   Clear the ID and save to unlink and invalidate the user's sessions.
+
+Password login remains available. Signing out ends the SWebNext session only.
+To revoke all access, disable the local account too. Removing the three
+variables and recreating the web service hides SSO and retains existing links.
 
 ## Interface language
 

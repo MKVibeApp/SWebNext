@@ -20,6 +20,11 @@ ALTER TABLE owner_account ALTER COLUMN id SET DEFAULT nextval('account_id_seq');
 ALTER TABLE owner_account ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'admin' CHECK(role IN ('admin','user'));
 ALTER TABLE owner_account ADD COLUMN IF NOT EXISTS enabled boolean NOT NULL DEFAULT true;
 ALTER TABLE owner_account ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'system' CHECK(theme IN ('system','light','dark'));
+CREATE TABLE IF NOT EXISTS oidc_identities (
+ issuer text NOT NULL, subject text NOT NULL,
+ user_id integer NOT NULL REFERENCES owner_account(id) ON DELETE CASCADE,
+ PRIMARY KEY (issuer,subject), UNIQUE(issuer,user_id)
+);
 CREATE UNIQUE INDEX IF NOT EXISTS account_username ON owner_account(lower(username));
 ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS user_id integer NOT NULL DEFAULT 1 REFERENCES owner_account(id) ON DELETE CASCADE;
 UPDATE owner_account SET theme=COALESCE((SELECT data->>'theme' FROM general_settings WHERE id=1),'system') WHERE id=1 AND NOT EXISTS(SELECT 1 FROM schema_migrations WHERE name='multiple-users-v1');

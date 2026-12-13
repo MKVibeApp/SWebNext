@@ -68,15 +68,22 @@ export interface UserAccount {
 }
 export const userUpdateSchema = z
   .object({
+    oidcSubject: z
+      .string()
+      .regex(/^[\x21-\x7e]{1,255}$/)
+      .nullable()
+      .optional(),
     username: z.string().trim().min(1).max(200),
     role: z.enum(["admin", "user"]),
     enabled: z.boolean(),
     password: z.string().min(16).max(1024).optional(),
   })
   .strict();
-export const userCreateSchema = userUpdateSchema.extend({
-  password: z.string().min(16).max(1024),
-});
+export const userCreateSchema = userUpdateSchema
+  .omit({ oidcSubject: true })
+  .extend({
+    password: z.string().min(16).max(1024),
+  });
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const hash = (await derive(password, salt, 64)) as Buffer;
@@ -158,12 +165,27 @@ export class Installation {
         }
       : null;
   }
-  async users() {
+  async oidcAccount(issuer: string, subject: string) {
+    return (
+      (
+        await this.pool.query<Pick<UserAccount, "id" | "username" | "version">>(
+          "SELECT a.id,a.username,a.version FROM owner_account a JOIN oidc_identities i ON i.user_id=a.id WHERE i.issuer=$1 AND i.subject=$2 AND a.enabled",
+          [issuer, subject],
+        )
+      ).rows[0] ?? null
+    );
+  }
+  async users(issuer?: string) {
     return (
       await this.pool.query<
-        Pick<UserAccount, "id" | "username" | "role" | "enabled">
+        Pick<UserAccount, "id" | "username" | "role" | "enabled"> & {
+          oidcSubject?: string | null;
+        }
       >(
-        "SELECT id,username,role,enabled FROM owner_account ORDER BY lower(username),id",
+        issuer
+          ? 'SELECT a.id,a.username,a.role,a.enabled,i.subject AS "oidcSubject" FROM owner_account a LEFT JOIN oidc_identities i ON i.user_id=a.id AND i.issuer=$1 ORDER BY lower(a.username),a.id'
+          : "SELECT id,username,role,enabled FROM owner_account ORDER BY lower(username),id",
+        issuer ? [issuer] : [],
       )
     ).rows;
   }
@@ -183,7 +205,11 @@ export class Installation {
       throw error;
     }
   }
-  async updateUser(id: number, input: z.infer<typeof userUpdateSchema>) {
+  async updateUser(
+    id: number,
+    input: z.infer<typeof userUpdateSchema>,
+    issuer?: string,
+  ) {
     const value = userUpdateSchema.parse(input),
       hash = value.password ? await hashPassword(value.password) : null,
       client = await this.pool.connect();
@@ -214,12 +240,29 @@ export class Installation {
         "UPDATE owner_account SET username=$2,role=$3,enabled=$4,password_hash=COALESCE($5,password_hash),version=version+1 WHERE id=$1 RETURNING id,username,role,enabled",
         [id, value.username, value.role, value.enabled, hash],
       );
+      if (value.oidcSubject !== undefined) {
+        if (!issuer) throw new ContentError(400, "SSO is not configured");
+        if (value.oidcSubject === null)
+          await client.query(
+            "DELETE FROM oidc_identities WHERE issuer=$1 AND user_id=$2",
+            [issuer, id],
+          );
+        else
+          await client.query(
+            "INSERT INTO oidc_identities(issuer,user_id,subject) VALUES($1,$2,$3) ON CONFLICT(issuer,user_id) DO UPDATE SET subject=EXCLUDED.subject",
+            [issuer, id, value.oidcSubject],
+          );
+      }
       if (!value.enabled)
         await client.query("DELETE FROM api_keys WHERE user_id=$1", [id]);
       await client.query("COMMIT");
       return result.rows[0];
     } catch (error) {
       await client.query("ROLLBACK");
+      if (
+        (error as { constraint?: string }).constraint === "oidc_identities_pkey"
+      )
+        throw new ContentError(409, "This SSO identity is already linked.");
       if ((error as { code?: string }).code === "23505")
         throw new ContentError(409, "Username already exists");
       throw error;

@@ -8,6 +8,8 @@ cookie named `swebnext`. Sessions expire after 12 hours. An HTTPS public URL ena
 | Method | Route | Authentication | Result |
 | --- | --- | --- | --- |
 | GET | /healthz | Public | 200 `{ "status": "ok" }` when PostgreSQL responds; 503 otherwise |
+| GET | /api/oidc/login | Public when configured | Starts OIDC authorization with PKCE and a five-minute encrypted transaction cookie |
+| GET | /api/oidc/callback | OIDC transaction cookie | Exchanges the authorization code and redirects to `/` with a session or `/?sso=failed` on failure |
 | POST | /api/session | Public; 5 attempts / 5 minutes per IP | JSON `{username,password}`; 200 `{id,username,role}` and session cookie; 401 invalid credentials |
 | GET | /api/session | Cookie | 200 `{id,username,role}`; 401 otherwise |
 | POST | /api/logout | Cookie | 204; expires the session cookie |
@@ -19,6 +21,13 @@ cookie named `swebnext`. Sessions expire after 12 hours. An HTTPS public URL ena
 | GET | /api/spots/:messageId/details | Cookie | Full Spotnet XML metadata, description, image references and signature status; fetched on demand and cached |
 | GET | /api/spots/:messageId/image | Cookie | Proxied raster image; 404 absent/unavailable; fetched on demand and cached |
 | GET | /api/spots/:messageId/comments | Cookie | `{items,total,nextOffset,indexed}`; optional `offset` defaults to 0; 20 indexed headers per page, only verified comment bodies returned |
+
+When SSO is configured with an HTTPS public URL, `GET /api/setup` includes
+`sso: true`. With a configured provider, admin-only `GET /api/settings/users`
+includes `oidcIssuer` and each user's nullable `oidcSubject`. Admins can send
+`oidcSubject` in the existing `PUT /api/settings/users/:id` payload to set
+the link, send null to remove it or omit the field to preserve it. Duplicate
+subjects for the same issuer return 409. User creation does not accept links.
 
 Content routes only accept locally indexed spot IDs. Provider failures return 502;
 NNTP not configured returns 503. Invalid or expired articles are not fabricated.
@@ -107,7 +116,7 @@ cached `application/x-nzb` attachment. The key-authenticated equivalent is
 
 ## First-run setup and persistent configuration
 
-`GET /api/setup` publicly returns `{required:boolean}` only. On an empty install,
+`GET /api/setup` publicly returns `{required:boolean,sso?:true}`. On an empty install,
 `POST /api/setup` accepts `{username,password,nntp,publicUrl}`: username 1–200
 characters, password 16–1024 characters, the existing NNTP settings shape, and a
 blank or HTTP(S) public URL without credentials/query/fragment. NNTP host may be
@@ -141,7 +150,7 @@ There is no public registration.
 
 Admin `GET /api/settings/users` returns `{items:[{id,username,role,enabled}]}`.
 `POST` creates `{username,password,role,enabled}` (201); `PUT /:id` changes
-`{username,role,enabled,password?}`. Roles are `admin` or `user`; passwords have
+`{username,role,enabled,password?,oidcSubject?}`. Roles are `admin` or `user`; passwords have
 16–1024 characters. Usernames are unique ignoring case (409 on duplicate).
 Updates invalidate the affected user's sessions. Disabling a user also revokes
 all their API keys. The last active administrator cannot be disabled or demoted

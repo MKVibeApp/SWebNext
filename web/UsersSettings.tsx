@@ -6,17 +6,22 @@ type User = {
   username: string;
   role: "admin" | "user";
   enabled: boolean;
+  oidcSubject?: string | null;
 };
 export function UsersSettings() {
   const [users, setUsers] = useState<User[]>([]),
+    [issuer, setIssuer] = useState<string>(),
     [editing, setEditing] = useState<User | null>(null),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [loaded, setLoaded] = useState(false);
   async function refresh() {
-    const data = await api<{ items: User[] }>("/settings/users");
+    const data = await api<{ items: User[]; oidcIssuer?: string }>(
+      "/settings/users",
+    );
     setUsers(data.items);
+    setIssuer(data.oidcIssuer);
     setLoaded(true);
   }
   useEffect(() => {
@@ -30,7 +35,11 @@ export function UsersSettings() {
     setError("");
     setMessage("");
     try {
+      const subject = String(data.get("oidcSubject") ?? "").trim() || null;
       const payload = {
+        ...(editing && issuer && subject !== editing.oidcSubject
+          ? { oidcSubject: subject }
+          : {}),
         username: data.get("username"),
         role: data.get("role"),
         enabled: data.get("enabled") === "on",
@@ -74,6 +83,7 @@ export function UsersSettings() {
               <strong>{user.username}</strong> ·{" "}
               {user.role === "admin" ? t("Administrator") : t("User")} ·{" "}
               {user.enabled ? t("Active") : t("Disabled")}
+              {user.oidcSubject && " · SSO"}
             </span>
             <button
               className="text-button"
@@ -123,6 +133,23 @@ export function UsersSettings() {
               <option value="admin">{t("Administrator")}</option>
             </select>
           </label>
+          {editing && issuer && (
+            <label>
+              {t("SSO ID (sub)")}
+              <input
+                name="oidcSubject"
+                defaultValue={editing.oidcSubject ?? ""}
+                maxLength={255}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <small>
+                {t("Enter the exact subject from {issuer}. Clear to unlink.", {
+                  issuer,
+                })}
+              </small>
+            </label>
+          )}
           <label className="checkbox-field">
             <input
               name="enabled"

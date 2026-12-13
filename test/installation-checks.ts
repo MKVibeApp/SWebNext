@@ -303,6 +303,7 @@ export async function checkInstallation(pool: pg.Pool, url: string) {
     assert.equal((await nntp.effective()).NNTP_TLS, false);
     assert.equal((await nntp.effective()).NNTP_PASSWORD, "nntp-secret");
     await checkMultipleUsers(app, pool);
+    await checkOidcLinks(install);
     await pool.query("DELETE FROM owner_account");
     await assert.rejects(
       resetAdminPassword(pool, "replacement-test-password"),
@@ -314,4 +315,37 @@ export async function checkInstallation(pool: pg.Pool, url: string) {
       "TRUNCATE owner_account,installation_secrets,posting_server_key,general_settings,nntp_settings,retrieval_settings,cache_settings CASCADE",
     );
   }
+}
+
+async function checkOidcLinks(install: Installation) {
+  const issuer = "https://auth.example/application/o/swebnext/";
+  const create = (username: string) =>
+    install.createUser({
+      username,
+      password: "temporary-test-password",
+      role: "user",
+      enabled: true,
+    });
+  const { id: firstId, ...first } = await create("SSO first");
+  const { id: secondId, ...second } = await create("SSO second");
+  const subject = "CaseSensitive123";
+  await install.updateUser(firstId, { ...first, oidcSubject: subject }, issuer);
+  const linked = await install.oidcAccount(issuer, subject);
+  assert.equal(linked?.id, firstId);
+  assert.equal(
+    (await install.users(issuer)).find((u) => u.id === firstId)?.oidcSubject,
+    subject,
+  );
+  assert.equal(await install.oidcAccount(issuer, subject.toLowerCase()), null);
+  assert.equal(await install.oidcAccount(issuer + "other", subject), null);
+  await assert.rejects(
+    install.updateUser(secondId, { ...second, oidcSubject: subject }, issuer),
+    /already linked/,
+  );
+  assert.equal((await install.account(secondId))?.version, 1);
+  await install.updateUser(firstId, { ...first, enabled: false }, issuer);
+  assert.equal(await install.oidcAccount(issuer, subject), null);
+  await install.updateUser(firstId, { ...first, oidcSubject: null }, issuer);
+  assert.equal(await install.oidcAccount(issuer, subject), null);
+  assert.ok((await install.account(firstId))!.version > linked!.version);
 }
